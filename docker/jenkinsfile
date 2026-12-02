@@ -33,7 +33,7 @@ pipeline {
 
         stage('Docker Build') {
             steps {
-                dir('custom-nginx-app') {
+                dir('docker/custom-nginx-app') {
                     sh '''
                         docker build \
                           -t ${IMAGE_NAME}:v1 \
