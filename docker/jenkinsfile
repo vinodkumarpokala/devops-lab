@@ -1,0 +1,88 @@
+
+pipeline {
+    agent any
+
+    environment {
+        AWS_REGION       = 'ap-south-1'
+        AWS_ACCOUNT_ID   = '567569861721'
+        ECR_REPOSITORY   = 'ai-knowledge-assistant'
+        ECR_REGISTRY     = "${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com"
+        IMAGE_NAME       = "${ECR_REGISTRY}/${ECR_REPOSITORY}"
+    }
+
+    stages {
+
+        stage('Checkout') {
+            steps {
+                checkout scm
+
+                echo 'Source code checked out successfully'
+
+                sh '''
+                    echo "Current workspace:"
+                    pwd
+
+                    echo "Project files:"
+                    ls -la
+
+                    echo "Docker application:"
+                    ls -la custom-nginx-app
+                '''
+            }
+        }
+
+        stage('Docker Build') {
+            steps {
+                dir('custom-nginx-app') {
+                    sh '''
+                        docker build \
+                          -t ${IMAGE_NAME}:v1 \
+                          -t ${IMAGE_NAME}:build-${BUILD_NUMBER} \
+                          .
+                    '''
+                }
+            }
+        }
+
+        stage('ECR Login') {
+            steps {
+                withCredentials([[
+                    $class: 'AmazonWebServicesCredentialsBinding',
+                    credentialsId: 'aws-devops-lab'
+                ]]) {
+                    sh '''
+                        aws ecr get-login-password \
+                          --region ${AWS_REGION} \
+                        | docker login \
+                          --username AWS \
+                          --password-stdin ${ECR_REGISTRY}
+                    '''
+                }
+            }
+        }
+
+        stage('ECR Push') {
+            steps {
+                sh '''
+                    docker push ${IMAGE_NAME}:v1
+                    docker push ${IMAGE_NAME}:build-${BUILD_NUMBER}
+                '''
+            }
+        }
+    }
+
+    post {
+        success {
+            echo 'Pipeline completed successfully!'
+            echo 'Docker image pushed to AWS ECR.'
+        }
+
+        failure {
+            echo 'Pipeline failed. Check the stage logs.'
+        }
+
+        always {
+            sh 'docker logout ${ECR_REGISTRY} || true'
+        }
+    }
+}
