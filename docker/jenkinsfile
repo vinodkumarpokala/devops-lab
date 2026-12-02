@@ -26,7 +26,7 @@ pipeline {
                     ls -la
 
                     echo "Docker application:"
-                    ls -la custom-nginx-app
+                    ls -la docker/custom-nginx-app
                 '''
             }
         }
