@@ -1,0 +1,9 @@
+
+FROM nginx:alpine
+
+LABEL maintainer="DevOps Lab"
+LABEL project="AI Knowledge Assistant"
+
+COPY index.html /usr/share/nginx/html/index.html
+
+EXPOSE 80
